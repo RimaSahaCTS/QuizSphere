@@ -41,17 +41,18 @@ function Login() {
       })
 
       // ✅ IMPORTANT: Store token also
-      localStorage.setItem(
-        "user",
-        JSON.stringify({
-          username: res.data.username,
-          role: res.data.role,
-          token: res.data.token // ⚠️ REQUIRED for interceptor
-        })
-      )
+        // ✅ IMPORTANT: Store token also (handle PascalCase or camelCase responses)
+        const payload = res.data || {}
+        const token = payload.token || payload.Token || payload.accessToken || payload.AccessToken
+        const username = payload.username || payload.Username
+        const role = (payload.role || payload.Role || '').toLowerCase()
 
-      const role = res.data.role?.toLowerCase()
-      navigate(role === "admin" ? "/admin" : "/home", { replace: true })
+        localStorage.setItem(
+          'user',
+          JSON.stringify({ username, role, token })
+        )
+
+      navigate(role === 'admin' ? '/admin' : '/home', { replace: true })
 
     } catch (err) {
       setError(

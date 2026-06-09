@@ -403,6 +403,7 @@ const statCards = [
             {tab === 'Categories' && '🗂️ '}
             {tab === 'Quizzes' && '📝 '}
             {tab === 'Questions' && '❓ '}
+            {tab === 'Users' && '👥 '}
             {tab}
           </div>
         ))}

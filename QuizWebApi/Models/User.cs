@@ -15,5 +15,7 @@ namespace QuizWebApi.Models
         public ICollection<QuizAttempt> QuizAttempts { get; set; } = new List<QuizAttempt>();
         [NotMapped]
        public DateTime ? UpdatedAt{ get;  set; }
+       public string? ProfilePicture { get; set; }
+
     }
 }

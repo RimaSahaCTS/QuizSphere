@@ -1,5 +1,6 @@
 C:\Users\2463392\Quiz_App\QuizWebApi\bin\Debug\net10.0\appsettings.Development.json
 C:\Users\2463392\Quiz_App\QuizWebApi\bin\Debug\net10.0\appsettings.json
+C:\Users\2463392\Quiz_App\QuizWebApi\bin\Debug\net10.0\QuizWebApi.staticwebassets.runtime.json
 C:\Users\2463392\Quiz_App\QuizWebApi\bin\Debug\net10.0\QuizWebApi.staticwebassets.endpoints.json
 C:\Users\2463392\Quiz_App\QuizWebApi\bin\Debug\net10.0\QuizWebApi.exe
 C:\Users\2463392\Quiz_App\QuizWebApi\bin\Debug\net10.0\QuizWebApi.deps.json
@@ -145,6 +146,7 @@ C:\Users\2463392\Quiz_App\QuizWebApi\obj\Debug\net10.0\QuizWebApi.AssemblyInfo.c
 C:\Users\2463392\Quiz_App\QuizWebApi\obj\Debug\net10.0\QuizWebApi.csproj.CoreCompileInputs.cache
 C:\Users\2463392\Quiz_App\QuizWebApi\obj\Debug\net10.0\QuizWebApi.MvcApplicationPartsAssemblyInfo.cs
 C:\Users\2463392\Quiz_App\QuizWebApi\obj\Debug\net10.0\QuizWebApi.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\2463392\Quiz_App\QuizWebApi\obj\Debug\net10.0\QuizWebApi.sourcelink.json
 C:\Users\2463392\Quiz_App\QuizWebApi\obj\Debug\net10.0\rjimswa.dswa.cache.json
 C:\Users\2463392\Quiz_App\QuizWebApi\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
 C:\Users\2463392\Quiz_App\QuizWebApi\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json

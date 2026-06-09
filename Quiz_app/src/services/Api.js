@@ -14,14 +14,17 @@ const API = axios.create({
  */
 API.interceptors.request.use(
   (config) => {
+    config.headers = config.headers || {}
     const user = localStorage.getItem('user')
 
     if (user) {
       try {
         const parsed = JSON.parse(user)
 
-        if (parsed?.token) {
-          config.headers.Authorization = `Bearer ${parsed.token}`
+        // support different response shapes (token, Token, accessToken)
+        const token = parsed?.token || parsed?.Token || parsed?.accessToken || parsed?.AccessToken
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`
         }
       } catch (error) {
         console.error('Invalid user data in localStorage')
@@ -98,8 +101,10 @@ export const submitQuiz = (attemptId) =>
 
 export const getMyAttempts = () =>
   API.get('/attempts')
+
 export const getProfile = () => API.get('/auth/profile')
-export const updateProfile = (data) => API.put('/auth/profile', data)
+export const updateProfile = (data, config = {}) =>
+  API.put('/auth/profile', data, config)
 
 export const getLeaderboard = (quizId) => API.get(`/leaderboard/${quizId}`)
 export const getGlobalLeaderboard = () => API.get('/leaderboard/global')

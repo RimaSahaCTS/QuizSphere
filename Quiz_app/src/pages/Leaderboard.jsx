@@ -95,7 +95,7 @@ function Leaderboard() {
           </button>
         )}
 
-        <button onClick={() => setActiveTab('global')} style={{
+        {/* { <button onClick={() => setActiveTab('global')} style={{
           padding: '8px 20px', borderRadius: '8px', border: 'none',
           background: activeTab === 'global' ? '#4f8ef7' : '#fff',
           color: activeTab === 'global' ? '#fff' : '#374151',
@@ -103,6 +103,7 @@ function Leaderboard() {
         }}>
           🌍 Global
         </button>
+        }    */}
       </div>
 
       {/* Quiz Leaderboard */}
