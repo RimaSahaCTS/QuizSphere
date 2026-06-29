@@ -5,27 +5,35 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using QuizWebApi.Data;
 using System.IdentityModel.Tokens.Jwt;
+using System.Text.Json.Serialization;
 
+// ✅ Remove default claim mapping
 JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 var builder = WebApplication.CreateBuilder(args);
+
 
 // ✅ DB Context
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
+
 // ✅ JWT Authentication
 var jwtKey = builder.Configuration["Jwt:Key"];
 
-if (string.IsNullOrEmpty(jwtKey))
+if (string.IsNullOrWhiteSpace(jwtKey))
 {
-    throw new Exception("JWT Key is missing in appsettings.json");
+    throw new InvalidOperationException("JWT Key is missing in appsettings.json");
 }
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        // ✅ Important for local testing
+        options.RequireHttpsMetadata = false;
+        options.SaveToken = true;
+
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -37,31 +45,35 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = "Quiz_app",
 
             IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(jwtKey)),
+                Encoding.UTF8.GetBytes(jwtKey)
+            ),
 
-            ClockSkew = TimeSpan.Zero
+            ClockSkew = TimeSpan.Zero // ✅ No delay in expiry
         };
     });
+
 
 // ✅ Authorization
 builder.Services.AddAuthorization();
 
-// ✅ Controllers + JSON fix
+
+// ✅ Controllers + JSON fix for circular reference
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
-        options.JsonSerializerOptions.ReferenceHandler =
-            System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+        options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
     });
 
-// ✅ CORS (React app)
+
+// ✅ CORS (React App)
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReact", policy =>
-        policy.AllowAnyOrigin() // ✅ safer during debugging
+        policy.WithOrigins("http://localhost:5173") // ✅ safer than AllowAnyOrigin
               .AllowAnyHeader()
               .AllowAnyMethod());
 });
+
 
 // ✅ Swagger + JWT Support
 builder.Services.AddEndpointsApiExplorer();
@@ -73,6 +85,7 @@ builder.Services.AddSwaggerGen(c =>
         Version = "v1"
     });
 
+    // ✅ Add JWT button in Swagger
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -99,25 +112,31 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
+
 var app = builder.Build();
 
-// ✅ Middleware pipeline (CORRECT ORDER)
 
+// ✅ Middleware pipeline (CORRECT ORDER)
 app.UseHttpsRedirection();
 
-app.UseSwagger();
-app.UseSwaggerUI(c =>
+// ✅ Swagger only in Development (best practice)
+if (app.Environment.IsDevelopment())
 {
-    c.SwaggerEndpoint("/swagger/v1/swagger.json", "QuizApp API v1");
-    c.RoutePrefix = "swagger";
-});
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "QuizApp API v1");
+        c.RoutePrefix = "swagger";
+    });
+}
+
+// ✅ Serve static files (only once ✅)
 app.UseStaticFiles();
-// ✅ CORS before auth
+
+// ✅ CORS before authentication
 app.UseCors("AllowReact");
 
-// Serve static files from wwwroot (so uploaded images are accessible)
-app.UseStaticFiles();
-
+// ✅ Auth middleware
 app.UseAuthentication();
 app.UseAuthorization();
 
