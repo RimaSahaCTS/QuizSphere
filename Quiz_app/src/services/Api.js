@@ -109,3 +109,7 @@ export const updateProfile = (data, config = {}) =>
 export const getLeaderboard = (quizId) => API.get(`/leaderboard/${quizId}`)
 export const getGlobalLeaderboard = () => API.get('/leaderboard/global')
 
+
+export const getAllUsers = () => API.get('/users')
+export const getUserAttempts = (userId) => API.get(`/users/${userId}/attempts`)
+export const toggleUserStatus = (userId) => API.put(`/users/${userId}/toggle-status`)

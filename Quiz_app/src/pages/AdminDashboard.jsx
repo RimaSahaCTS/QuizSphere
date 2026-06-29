@@ -4,14 +4,15 @@ import {
   getLevels, createLevel, updateLevel, deleteLevel,
   getCategories, createCategory, updateCategory, deleteCategory,
   getQuizzes, createQuiz, updateQuiz, deleteQuiz,
-  getAllQuestions, createQuestion, deleteQuestion
+  getAllQuestions, createQuestion, deleteQuestion,
+  getAllUsers,getUserAttempts, toggleUserStatus
 } from '../services/Api'
 import {
   PieChart, Pie, Cell, Tooltip, Legend,
   BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer
 } from 'recharts'
  
-const TABS = ['Dashboard', 'Levels', 'Categories', 'Quizzes', 'Questions']
+const TABS = ['Dashboard', 'Levels', 'Categories', 'Quizzes', 'Questions','Users']
 const COLORS = ['#4f8ef7', '#4fc97e', '#f0a045', '#e05c7a']
  
  
@@ -19,20 +20,24 @@ function AdminDashboard() {
   const navigate = useNavigate()
   const user = JSON.parse(localStorage.getItem('user') || 'null')
  
-  // Redirect if not admin
-  useEffect(() => {
-    if (!user || user.role !== 'Admin') {
-      navigate('/login')
-    }
-  }, [])
+  // // Redirect if not admin
+  // useEffect(() => {
+  //   if (!user || user.role !== 'Admin') {
+  //     navigate('/login')
+  //   }
+  // }, [])
  
   const [activeTab, setActiveTab] = useState('Levels')
   const [levels, setLevels] = useState([])
   const [categories, setCategories] = useState([])
   const [quizzes, setQuizzes] = useState([])
   const [questions, setQuestions] = useState([])
+  const [users, setUsers] = useState([])
+  const [userAttempts, setUserAttempts] = useState([])
+  const [selectedUser, setSelectedUser] = useState(null)  
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState({ text: '', type: '' })
+  const[userSearch, setUserSearch] = useState('')
  
   // Forms
   const [levelForm, setLevelForm] = useState({ levelName: '', description: '', sortOrder: 0 })
@@ -64,6 +69,8 @@ function AdminDashboard() {
     await fetchCategories()
     await fetchQuizzes()
     await fetchQuestions()
+    await fetchUsers()
+    
   }
  
   const fetchLevels = async () => {
@@ -93,6 +100,12 @@ function AdminDashboard() {
       setQuestions(res.data)
     } catch (err) { console.error('Fetch questions error:', err) }
   }
+  const fetchUsers = async () => {
+  try {
+    const res = await getAllUsers()
+    setUsers(res.data)
+  } catch (err) { console.error(err) }
+}
  
   const showMsg = (text, type = 'success') => {
     setMessage({ text, type })
@@ -285,6 +298,27 @@ function AdminDashboard() {
     setShowQuizForm(true)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
+
+  const viewUserAttempts = async (user) => {
+  setSelectedUser(user)
+  setUserAttempts([]) // Clear previous attempts
+  try {
+    const res = await getUserAttempts(user.userId)
+    setUserAttempts(res.data)
+  } catch (err) { console.error(err) }
+}
+ 
+const handleToggleStatus = async (userId) => {
+  try {
+    const res = await toggleUserStatus(userId)
+    console.log('Status toggled:', res.data)
+    showMsg('✅ User status updated!')
+    await fetchUsers()
+  } catch (err) {
+    console.error('Error toggling status:', err.response?.data || err.message)
+    showMsg('❌ Error toggling status: ' + (err.response?.data || err.message), 'error')
+  }
+}
  
   // ── QUESTION HANDLERS ──
   const handleQuestionSubmit = async () => {
@@ -976,6 +1010,171 @@ const statCards = [
             )}
           </div>
         )}
+
+
+        {/* ── USERS TAB ── */}
+{activeTab === 'Users' && (
+  <div>
+    <h2 style={{ fontSize: '20px', fontWeight: '800', color: '#1a1f36', marginBottom: '6px' }}>
+      👥 Registered Users
+    </h2>
+    <p style={{ color: '#6b7590', fontSize: '13px', marginBottom: '24px' }}>
+      {users.length} registered user{users.length !== 1 ? 's' : ''}
+    </p>
+    {!selectedUser && (
+      <input
+        type="text"
+        placeholder="Search users..."
+        value={userSearch}
+        onChange={(e) => setUserSearch(e.target.value)}
+        style={{
+          width: '100%', padding: '12px 16px', borderRadius: '10px', border: '1.5px solid #e2e8f0',
+          background: '#fff', color: '#374151', fontSize: '14px',outline: 'none', marginBottom: '20px'
+        }}
+      />
+    )}
+    {!selectedUser ? (
+      // User List
+      users.filter(u => u.username.toLowerCase().includes(userSearch.toLowerCase()) || u.email.toLowerCase().includes(userSearch.toLowerCase())).map(u => (
+        <div key={u.userId} style={{
+          background: '#fff', border: '1.5px solid #e2e8f0',
+          borderRadius: '10px', padding: '18px 20px',
+          marginBottom: '10px', display: 'flex',
+          justifyContent: 'space-between', alignItems: 'center'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div 
+            style={{
+              width: '40px', height: '40px', borderRadius: '50%',
+              background: u.role === 'Admin' ? '#f0a045' : '#4f8ef7',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: '#fff', fontWeight: '700', fontSize: '16px'
+            }}>
+              {u.username.charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <p style={{ fontWeight: '700', color: '#1a1f36', fontSize: '14px' }}>
+                {u.username}
+                <span style={{
+                  marginLeft: '8px', fontSize: '10px',
+                  padding: '2px 8px', borderRadius: '10px',
+                  background: u.role === 'Admin' ? '#fef9c3' : '#f0fdf4',
+                  color: u.role === 'Admin' ? '#a16207' : '#15803d',
+                  fontWeight: '700'
+                }}>
+                  {u.role}
+                </span>
+              </p>
+              <p style={{ fontSize: '12px', color: '#6b7590', marginTop: '2px' }}>
+                {u.email}
+              </p>
+              <p style={{ fontSize: '11px', color: '#6b7590', marginTop: '2px' }}>
+                📝 {u.completedAttempts} completed • ✅ {u.passedQuizzes} passed
+              </p>
+            </div>
+          </div>
+ 
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <span style={{
+              padding: '4px 10px', borderRadius: '12px', fontSize: '11px',
+              fontWeight: '700',
+              background: u.isActive ? '#dcfce7' : '#fee2e2',
+              color: u.isActive ? '#15803d' : '#dc2626'
+            }}>
+              {u.isActive ? 'Active' : 'Blocked'}
+            </span>
+            <button onClick={() => viewUserAttempts(u)} style={{
+              padding: '7px 14px', borderRadius: '6px',
+              background: '#eff6ff', color: '#4f8ef7',
+              border: 'none', fontSize: '12px',
+              fontWeight: '600', cursor: 'pointer'
+            }}>View</button>
+            {u.role !== 'Admin' && (
+              <button onClick={() => handleToggleStatus(u.userId)} style={{
+                padding: '7px 14px', borderRadius: '6px',
+                background: u.isActive ? '#fee2e2' : '#dcfce7',
+                color: u.isActive ? '#dc2626' : '#15803d',
+                border: 'none', fontSize: '12px',
+                fontWeight: '600', cursor: 'pointer'
+              }}>
+                {u.isActive ? 'Block' : 'Unblock'}
+              </button>
+            )}
+          </div>
+        </div>
+      ))
+    ) : (
+      // Selected User's Attempt Details
+      <div>
+        <button onClick={() => setSelectedUser(null)} style={{
+          background: 'none', border: 'none', color: '#4f8ef7',
+          fontSize: '14px', cursor: 'pointer',
+          marginBottom: '20px', fontWeight: '600'
+        }}>← Back to Users</button>
+ 
+        <div style={{
+          background: '#fff', borderRadius: '14px',
+          padding: '20px 24px', marginBottom: '20px',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
+        }}>
+          <h3 style={{ fontSize: '18px', fontWeight: '700', color: '#1a1f36' }}>
+            {selectedUser.username}'s Quiz History
+          </h3>
+          <p style={{ fontSize: '13px', color: '#6b7590', marginTop: '4px' }}>
+            {selectedUser.email}
+          </p>
+        </div>
+ 
+        {userAttempts.length === 0 ? (
+          <p style={{ color: '#6b7590', textAlign: 'center', padding: '40px' }}>
+            No attempts yet
+          </p>
+        ) : (
+          userAttempts.map(a => (
+            <div key={a.attemptId} style={{
+              background: '#fff', border: '1.5px solid #e2e8f0',
+              borderRadius: '10px', padding: '16px 20px',
+              marginBottom: '10px', display: 'flex',
+              justifyContent: 'space-between', alignItems: 'center'
+            }}>
+              <div>
+                <p style={{ fontWeight: '700', color: '#1a1f36', fontSize: '14px' }}>
+                  {a.quizTitle}
+                </p>
+                <p style={{ fontSize: '12px', color: '#6b7590', marginTop: '4px' }}>
+                  📅 {new Date(a.startedAt).toLocaleDateString('en-IN')}
+                </p>
+              </div>
+              {a.status === 'submitted' && a.result ? (
+                <div style={{ textAlign: 'right' }}>
+                  <p style={{
+                    fontSize: '18px', fontWeight: '800',
+                    color: a.result.isPassed ? '#4fc97e' : '#e05c7a'
+                  }}>
+                    {a.result.percentage}%
+                  </p>
+                  <p style={{ fontSize: '11px', color: '#6b7590' }}>
+                    {a.result.totalScore}/{a.result.maxScore}
+                  </p>
+                </div>
+              ) : (
+                <span style={{
+                  padding: '4px 12px', borderRadius: '12px',
+                  background: '#fffbeb', color: '#f0a045',
+                  fontSize: '12px', fontWeight: '700'
+                }}>
+                  ⏳ In Progress
+                </span>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    )}
+  </div>
+)}
+
+ 
       </div>
     </div>
   )
